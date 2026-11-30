@@ -2,7 +2,7 @@ use std::env::consts;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::format;
@@ -51,9 +51,13 @@ fn is_dot(path: &Path) -> bool {
     }
 }
 
-/// フロントエンドの準備ができたことを受け取り、預かっていたファイルを返す
+/// フロントエンドの準備ができたことを受け取り、預かっていたファイルを返す。
+/// 起動直後の白い画面を見せないように、ウィンドウはここで初めて表示する
 #[tauri::command]
-pub fn frontend_ready(state: State<'_, OpenedState>) -> Option<PathBuf> {
+pub fn frontend_ready(window: WebviewWindow, state: State<'_, OpenedState>) -> Option<PathBuf> {
+    let _ = window.show();
+    let _ = window.set_focus();
+
     let mut opened = state.lock().unwrap();
     opened.ready = true;
     opened.pending.take()
