@@ -4,9 +4,11 @@
 )]
 
 use std::path::PathBuf;
+use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_window_state::StateFlags;
 
 mod cmd;
 mod format;
@@ -115,13 +117,29 @@ fn main() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // ウィンドウはフロントエンドの準備ができてから表示するので、表示状態は復元しない
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .build(),
+        )
         .manage(OpenedState::default())
         .register_asynchronous_uri_scheme_protocol("tauview", |_ctx, request, responder| {
             std::thread::spawn(move || responder.respond(protocol::handle(&request)));
         })
         .on_menu_event(|app, event| handle_menu_event(app, event.id().as_ref()))
         .setup(|app| {
+            // フロントエンドの読み込みに失敗しても、ウィンドウが出ないままにならないようにする
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(3));
+                if let Some(window) = handle.get_webview_window("main") {
+                    if !window.is_visible().unwrap_or(true) {
+                        let _ = window.show();
+                    }
+                }
+            });
+
             // Windows・Linux では関連付けたファイルがコマンドライン引数で渡される
             if let Some(path) = std::env::args_os()
                 .skip(1)
