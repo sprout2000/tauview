@@ -11,6 +11,8 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_window_state::StateFlags;
 
 mod cmd;
+#[cfg(not(target_os = "macos"))]
+mod decode;
 mod format;
 #[cfg(target_os = "macos")]
 mod imageio;
