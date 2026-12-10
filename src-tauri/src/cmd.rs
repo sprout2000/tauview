@@ -65,9 +65,11 @@ pub fn frontend_ready(window: WebviewWindow, state: State<'_, OpenedState>) -> O
 
 #[tauri::command]
 pub async fn open_dialog(app: AppHandle) -> Option<PathBuf> {
+    let extensions = format::dialog_extensions();
+    let extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
     app.dialog()
         .file()
-        .add_filter("Image File", format::EXTENSIONS)
+        .add_filter("Image File", &extensions)
         .blocking_pick_file()
         .and_then(|f| f.into_path().ok())
 }
