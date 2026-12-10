@@ -348,21 +348,6 @@ describe("App", () => {
       expect(screen.getByTestId("container")).not.toHaveClass("grid");
     });
 
-    it("keeps the image view hidden behind the grid", async () => {
-      render(<App />);
-      await openFile("/photos/a.png");
-
-      emit("menu-grid");
-      await screen.findByAltText("b.png");
-
-      const view = screen.getByTestId("view");
-      expect(view).toHaveAttribute("data-hidden", "true");
-      expect(view).toHaveTextContent("/photos/a.png");
-      expect(
-        screen.queryByRole("button", { name: "Next Image" }),
-      ).not.toBeInTheDocument();
-    });
-
     it("closes the grid view with the menu and with Escape", async () => {
       render(<App />);
       await openFile("/photos/a.png");

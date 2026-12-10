@@ -67,11 +67,7 @@ export const reloadModule = {
 
 // Leaflet で描く View は、表示中のパスを出すだけの部品に置き換える
 export const viewModule = {
-  View: ({ url, hidden }: { url: string; hidden?: boolean }) => (
-    <div data-testid="view" data-hidden={hidden ? "true" : "false"}>
-      {url}
-    </div>
-  ),
+  View: ({ url }: { url: string }) => <div data-testid="view">{url}</div>,
 };
 
 /** 既定の動作に戻す（a.png・b.png・c.png の 3 枚があるフォルダ） */
@@ -117,7 +113,7 @@ export const emit = (name: string, payload: unknown = null) => {
 };
 
 /**
- * 表示中の画像が path になり、1 枚表示に戻るまで待つ。
+ * 表示中の画像が path になるまで待つ。
  * 画面だけでなくタイトルも待つのは、useEffect（キーやメニューの処理の登録）が
  * 終わってから次の操作をするため（タイトルを変える useEffect はそれらより後に動く）
  */
@@ -125,7 +121,6 @@ export const expectCurrent = async (path: string) => {
   const name = path.replace(/.+(\/|\\)/, "");
   await waitFor(() => {
     expect(screen.getByTestId("view")).toHaveTextContent(path);
-    expect(screen.getByTestId("view")).toHaveAttribute("data-hidden", "false");
     expect(tauri.setTitle).toHaveBeenLastCalledWith(name);
   });
 };
