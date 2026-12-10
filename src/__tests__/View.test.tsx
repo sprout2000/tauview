@@ -185,6 +185,18 @@ describe("View", () => {
     expect(observer.disconnect).toHaveBeenCalled();
   });
 
+  it("ignores a late resize after it is unmounted", async () => {
+    const { unmount } = render(<View url="/photos/a.png" />);
+    const observer = FakeResizeObserver.instances[0];
+
+    unmount();
+    observer.resize(800, 600);
+    await Promise.resolve();
+
+    expect(FakeImage.sources).toHaveLength(0);
+    expect(leaflet.maps).toHaveLength(0);
+  });
+
   it("creates a simple map and shows a small image at 100%", async () => {
     const { container } = render(<View url="/photos/a.png" />);
 
