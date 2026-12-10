@@ -85,8 +85,8 @@ pub async fn move_to_trash(url: String) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
-pub async fn get_entries(dir: String) -> Vec<PathBuf> {
+/// フォルダ内の画像を名前順に返す（隠しファイルとフォルダは除く）
+pub fn list_images(dir: &Path) -> Vec<PathBuf> {
     let entries = match fs::read_dir(dir) {
         Err(why) => {
             println!("Error in read_dir(): {:?}", why);
@@ -102,6 +102,11 @@ pub async fn get_entries(dir: String) -> Vec<PathBuf> {
 
     paths.sort();
     paths
+}
+
+#[tauri::command]
+pub async fn get_entries(dir: String) -> Vec<PathBuf> {
+    list_images(Path::new(&dir))
 }
 
 #[cfg(test)]

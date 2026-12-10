@@ -11,6 +11,8 @@ type Props = {
     e: React.MouseEvent<HTMLButtonElement, MouseEvent>,
     item: string,
   ) => Promise<void>;
+  /** 書き換えられたファイルの版（ファイル名ごと）。変わったらサムネイルを読み込み直す */
+  versions?: Record<string, number>;
 };
 
 export const Grid = memo((props: Props) => {
@@ -54,27 +56,33 @@ export const Grid = memo((props: Props) => {
   return (
     <div className="grid-content" ref={contentRef}>
       <div className="thumb-container">
-        {props.imgList.map((item) => (
-          <div
-            className="wrapper"
-            key={item}
-            ref={item === props.url ? currentRef : null}
-          >
-            <button
-              type="button"
-              className="thumb-button"
-              ref={item === props.url ? currentButtonRef : null}
-              onClick={(e) => props.onClickThumb(e, item)}
+        {props.imgList.map((item) => {
+          const name = item.replace(/.+(\/|\\)/, "");
+          const version = props.versions?.[name] ?? 0;
+          const query = version > 0 ? `&v=${version}` : "";
+
+          return (
+            <div
+              className="wrapper"
+              key={item}
+              ref={item === props.url ? currentRef : null}
             >
-              <img
-                alt={item.replace(/.+(\/|\\)/, "")}
-                src={`${convertFileSrc(item, "tauview")}?size=thumb`}
-                className={item === props.url ? "thumb current" : "thumb"}
-                draggable={false}
-              />
-            </button>
-          </div>
-        ))}
+              <button
+                type="button"
+                className="thumb-button"
+                ref={item === props.url ? currentButtonRef : null}
+                onClick={(e) => props.onClickThumb(e, item)}
+              >
+                <img
+                  alt={name}
+                  src={`${convertFileSrc(item, "tauview")}?size=thumb${query}`}
+                  className={item === props.url ? "thumb current" : "thumb"}
+                  draggable={false}
+                />
+              </button>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

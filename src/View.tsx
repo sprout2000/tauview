@@ -7,6 +7,8 @@ import "./View.scss";
 
 type Props = {
   url: string;
+  /** ファイルが書き換えられるたびに増える。変わったら読み込み直す */
+  version?: number;
 };
 
 export const getZoom = (iw: number, w: number, ih: number, h: number) => {
@@ -19,7 +21,7 @@ export const getZoom = (iw: number, w: number, ih: number, h: number) => {
   }
 };
 
-export const View = memo(({ url = "" }: Props) => {
+export const View = memo(({ url = "", version = 0 }: Props) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapObj: React.MutableRefObject<L.Map | null> = useRef(null);
 
@@ -73,10 +75,12 @@ export const View = memo(({ url = "" }: Props) => {
           node.focus();
         };
 
-        img.src = url ? convertFileSrc(url, "tauview") : "";
+        // 版を URL に付けて、WebView のキャッシュではなく新しい内容を読ませる
+        const query = version > 0 ? `?v=${version}` : "";
+        img.src = url ? `${convertFileSrc(url, "tauview")}${query}` : "";
       }
     },
-    [url],
+    [url, version],
   );
 
   useEffect(() => {

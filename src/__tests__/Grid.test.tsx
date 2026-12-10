@@ -9,10 +9,14 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 const imgList = ["/photos/a.png", "/photos/b.jpg", "C:\\photos\\c.webp"];
 
-const renderGrid = (url = "/photos/b.jpg") => {
+const renderGrid = (
+  url = "/photos/b.jpg",
+  versions: Record<string, number> = {},
+) => {
   const props = {
     url,
     imgList,
+    versions,
     onClickBlank: vi.fn(async () => {}),
     onClickThumb: vi.fn(async () => {}),
   };
@@ -35,6 +39,17 @@ describe("Grid", () => {
     expect(screen.getByAltText("a.png")).toHaveAttribute(
       "src",
       `tauview://localhost/${encodeURIComponent("/photos/a.png")}?size=thumb`,
+    );
+  });
+
+  it("reloads the thumbnails of rewritten files", () => {
+    renderGrid("/photos/b.jpg", { "a.png": 2 });
+
+    expect(screen.getByAltText("a.png").getAttribute("src")).toMatch(
+      /\?size=thumb&v=2$/,
+    );
+    expect(screen.getByAltText("b.jpg").getAttribute("src")).toMatch(
+      /\?size=thumb$/,
     );
   });
 
