@@ -3,9 +3,10 @@ import { type Event, listen } from "@tauri-apps/api/event";
 import { dirname } from "@tauri-apps/api/path";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Grid } from "./Grid";
 import { reload } from "./reload";
+import { createRepeatGuard, REPEAT_GUARD_INTERVAL } from "./repeatGuard";
 import { ToolBar } from "./ToolBar";
 import { View } from "./View";
 
@@ -26,6 +27,11 @@ export const App = () => {
   const [url, setUrl] = useState("");
   const [grid, setGrid] = useState(false);
   const [imgList, setImgList] = useState<string[]>([]);
+
+  // macOS・Linux ではメニューがショートカットを処理するので、キーを押し続けると
+  // メニューの操作が何度も届く。グリッドの切り替えとゴミ箱への移動は続けて実行しない
+  const gridGuard = useRef(createRepeatGuard(REPEAT_GUARD_INTERVAL));
+  const removeGuard = useRef(createRepeatGuard(REPEAT_GUARD_INTERVAL));
 
   const readDir = useCallback(async () => {
     const dir = await dirname(url);
@@ -179,6 +185,7 @@ export const App = () => {
 
   useEffect(() => {
     const unlisten = listen("menu-grid", () => {
+      if (!gridGuard.current()) return;
       handleToggleGrid();
     });
     return () => {
@@ -188,6 +195,7 @@ export const App = () => {
 
   useEffect(() => {
     const unlisten = listen("menu-remove", () => {
+      if (!removeGuard.current()) return;
       handleRemove();
     });
     return () => {

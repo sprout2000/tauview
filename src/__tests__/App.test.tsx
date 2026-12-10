@@ -289,6 +289,26 @@ describe("App", () => {
       await expectCurrent("/photos/a.png");
     });
 
+    it("ignores the trash menu repeated by a held key", async () => {
+      let clock = 0;
+      const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+      render(<App />);
+      await openFile("/photos/a.png");
+
+      emit("menu-remove");
+      await expectCurrent("/photos/b.png");
+      for (const t of [500, 530, 560]) {
+        clock = t;
+        emit("menu-remove");
+      }
+
+      await expectCurrent("/photos/b.png");
+      expect(
+        tauri.invoke.mock.calls.filter(([cmd]) => cmd === "move_to_trash"),
+      ).toHaveLength(1);
+      now.mockRestore();
+    });
+
     it("reloads after trashing the only image", async () => {
       tauri.files = ["/photos/a.png"];
       render(<App />);
@@ -349,18 +369,48 @@ describe("App", () => {
     });
 
     it("closes the grid view with the menu and with Escape", async () => {
+      // キーリピートとみなされないよう、メニューの操作の間隔を空ける
+      let clock = 0;
+      const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
       render(<App />);
       await openFile("/photos/a.png");
 
       emit("menu-grid");
       await screen.findByAltText("a.png");
+      clock += 1000;
       emit("menu-grid");
       await expectCurrent("/photos/a.png");
 
+      clock += 1000;
       emit("menu-grid");
       await screen.findByAltText("a.png");
       fireEvent.keyDown(window, { key: "Escape" });
       await expectCurrent("/photos/a.png");
+      now.mockRestore();
+    });
+
+    it("ignores the grid menu repeated by a held key", async () => {
+      let clock = 0;
+      const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+      render(<App />);
+      await openFile("/photos/a.png");
+
+      emit("menu-grid");
+      await screen.findByAltText("a.png");
+      for (const t of [500, 530, 560, 590]) {
+        clock = t;
+        emit("menu-grid");
+      }
+
+      await waitFor(() =>
+        expect(screen.getByTestId("container")).toHaveClass("grid"),
+      );
+
+      // キーを離して時間がたてば、また受け付ける
+      clock = 1500;
+      emit("menu-grid");
+      await expectCurrent("/photos/a.png");
+      now.mockRestore();
     });
 
     it("closes the grid view when another file is opened", async () => {
