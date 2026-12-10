@@ -1,6 +1,7 @@
-//! Windows・Linux で、WebView が表示できない画像（TIFF・ICNS・JPEG XL）を変換する。
+//! Windows・Linux で、WebView が表示できない画像（TIFF・ICNS・JPEG XL、Linux では AVIF も）を変換する。
 //!
-//! どのクレートも Rust だけで書かれているので、システムのライブラリは要らない。
+//! AVIF 以外は Rust だけで書かれたクレートなので、システムのライブラリは要らない。
+//! AVIF（Linux のみ）はシステムの libdav1d を使う。
 //! macOS では WebKit と ImageIO で表示するので、このモジュールは使わない。
 
 use std::fs::File;
@@ -57,6 +58,15 @@ pub fn convert_tiff(path: &Path, thumbnail: bool) -> Result<(Vec<u8>, &'static s
         .map_err(|e| e.to_string())?
         .decode()
         .map_err(|e| e.to_string())?;
+    finish(image, thumbnail)
+}
+
+/// AVIF を変換する（Linux のみ。WebView2 は AVIF を表示できるので Windows では使わない）
+#[cfg(target_os = "linux")]
+pub fn convert_avif(path: &Path, thumbnail: bool) -> Result<(Vec<u8>, &'static str), String> {
+    let mut reader = ImageReader::new(open(path)?);
+    reader.set_format(ImageFormat::Avif);
+    let image = reader.decode().map_err(|e| e.to_string())?;
     finish(image, thumbnail)
 }
 

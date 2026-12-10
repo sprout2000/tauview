@@ -110,7 +110,22 @@
         "description": "JPEG XL Image",
         "mimeType": "image/jxl",
         "role": "Viewer"
+      },
+      {
+        "ext": ["avif"],
+        "name": "AVIF Image",
+        "description": "AVIF Image",
+        "mimeType": "image/avif",
+        "role": "Viewer"
       }
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "depends": ["libdav1d7"]
+      },
+      "rpm": {
+        "depends": ["libdav1d"]
+      }
+    }
   }
 }

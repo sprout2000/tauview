@@ -17,7 +17,7 @@ _Image by <a href="https://pixabay.com/ja/users/frankwinkler-64960/?utm_source=l
 
 | Platform     | Formats                                                                   |
 | :----------- | :------------------------------------------------------------------------ |
-| All          | JPEG, PNG, GIF, WebP, BMP, ICO, SVG, TIFF, ICNS, JPEG XL                  |
+| All          | JPEG, PNG, GIF, WebP, BMP, ICO, SVG, TIFF, ICNS, JPEG XL, AVIF            |
 | macOS (only) | HEIC, HEIF                                                                |
 | macOS (only) | Camera RAW (CR2, CR3, NEF, ARW, DNG, ORF, RW2, RAF, PEF, etc.)            |
 
@@ -50,6 +50,14 @@ You can download the latest version of _Tauview_ from the releases page here:<br
 |     Drag     | Pan         |
 |    Wheel     | Zoom in/out |
 | Double click | Reset zoom  |
+
+## :hammer_and_wrench: Build
+
+On Linux, AVIF images are decoded with the system dav1d library. Install its development files before building:
+
+```sh
+sudo apt install libdav1d-dev
+```
 
 ## :copyright: Copyright
 
