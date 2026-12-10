@@ -79,10 +79,10 @@ pub async fn mime_check(filepath: String) -> bool {
 
 #[tauri::command]
 pub async fn move_to_trash(url: String) -> Result<(), String> {
-    match trash::delete(url) {
-        Ok(_) => Ok(()),
-        Err(error) => Err(error.to_string()),
-    }
+    let result = trash::delete(url).map_err(|error| error.to_string());
+    // 直後の get_entries が、消したファイルを含む古い一覧を返さないようにする
+    crate::watcher::invalidate();
+    result
 }
 
 /// フォルダ内の画像を名前順に返す（隠しファイルとフォルダは除く）
@@ -106,7 +106,8 @@ pub fn list_images(dir: &Path) -> Vec<PathBuf> {
 
 #[tauri::command]
 pub async fn get_entries(dir: String) -> Vec<PathBuf> {
-    list_images(Path::new(&dir))
+    // 監視中のフォルダは、通知で更新した一覧を使い回す（数秒ごとには読み直す）
+    crate::watcher::cached_entries(&dir)
 }
 
 #[cfg(test)]
