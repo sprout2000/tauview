@@ -352,24 +352,24 @@ export const App = () => {
       data-testid="container"
       className={grid ? "container grid" : "container"}
     >
-      {grid ? (
+      {!grid && (
+        <ToolBar
+          onOpen={handleOpen}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          onRemove={handleRemove}
+          onToggleGrid={handleToggleGrid}
+        />
+      )}
+      {/* グリッド表示中も View は残しておき、戻ったときに描き直さないようにする */}
+      <View url={url} hidden={grid} />
+      {grid && (
         <Grid
           url={url}
           imgList={imgList}
           onClickBlank={handleClickBlank}
           onClickThumb={handleClickThumb}
         />
-      ) : (
-        <>
-          <ToolBar
-            onOpen={handleOpen}
-            onPrev={handlePrev}
-            onNext={handleNext}
-            onRemove={handleRemove}
-            onToggleGrid={handleToggleGrid}
-          />
-          <View url={url} />
-        </>
       )}
     </div>
   );

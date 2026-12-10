@@ -7,6 +7,8 @@ import "./View.scss";
 
 type Props = {
   url: string;
+  /** グリッド表示中は見えなくする（作り直さないように残しておく） */
+  hidden?: boolean;
 };
 
 export const getZoom = (iw: number, w: number, ih: number, h: number) => {
@@ -19,7 +21,7 @@ export const getZoom = (iw: number, w: number, ih: number, h: number) => {
   }
 };
 
-export const View = memo(({ url = "" }: Props) => {
+export const View = memo(({ url = "", hidden = false }: Props) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapObj: React.MutableRefObject<L.Map | null> = useRef(null);
 
@@ -93,7 +95,16 @@ export const View = memo(({ url = "" }: Props) => {
     };
   }, [draw]);
 
-  return <div className={!url ? "view init" : "view"} ref={mapRef} />;
+  useEffect(() => {
+    // グリッドから戻ったら、矢印キーなどの操作ができるように地図にフォーカスを戻す
+    if (!hidden) mapRef.current?.focus({ preventScroll: true });
+  }, [hidden]);
+
+  const className = ["view", !url && "init", hidden && "hidden"]
+    .filter(Boolean)
+    .join(" ");
+
+  return <div className={className} ref={mapRef} />;
 });
 
 View.displayName = "View";

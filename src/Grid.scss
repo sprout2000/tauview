@@ -4,22 +4,25 @@ $WRAPPER_SIZE: 148px;
 .container {
   &.grid {
     text-align: center;
-    overflow-y: auto;
 
-    &::-webkit-scrollbar {
-      width: 6px;
-    }
-    &::-webkit-scrollbar-track {
-      background-color: #333;
-    }
-    &::-webkit-scrollbar-thumb {
-      background-color: #666;
-      border-radius: 10px;
-    }
-
+    // 1 枚表示（View）を残したまま、その上に重ねてスクロールさせる
     .grid-content {
-      height: auto;
-      min-height: 100%;
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      overflow-y: auto;
+      background: #1e1e1e;
+
+      &::-webkit-scrollbar {
+        width: 6px;
+      }
+      &::-webkit-scrollbar-track {
+        background-color: #333;
+      }
+      &::-webkit-scrollbar-thumb {
+        background-color: #666;
+        border-radius: 10px;
+      }
 
       .thumb-container {
         padding: 10px;

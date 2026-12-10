@@ -12,5 +12,10 @@
     &.init {
       cursor: default;
     }
+
+    // グリッド表示中は見えなくするだけで残しておく（戻ったときに描き直さないため）
+    &.hidden {
+      visibility: hidden;
+    }
   }
 }
