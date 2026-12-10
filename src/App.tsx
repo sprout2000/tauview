@@ -10,9 +10,12 @@ import { View } from "./View";
 
 import "./App.scss";
 
-// Windows では WebView2 にフォーカスがあると、メニューのショートカットがメニューに届かないので、
-// キー入力をフロントエンドで受け取る（メニューにはショートカットを表示するだけにしている）
+// Windows ではメニューバーを出さず、同じメニューを右クリックで表示する。
+// また WebView2 にフォーカスがあるとメニューのショートカットが届かないので、
+// キー入力はフロントエンドで受け取る（メニューにはショートカットを表示するだけにしている）
 const isWindows = navigator.userAgent.includes("Windows");
+// 右クリックのメニューは Windows と macOS で出す（Linux は Wayland でポップアップが表示できないため出さない）
+const isMac = navigator.userAgent.includes("Mac OS X");
 
 type Payload = {
   message: string | null;
@@ -272,18 +275,30 @@ export const App = () => {
   ]);
 
   useEffect(() => {
-    // WebView 標準のドラッグ＆ドロップとコンテキストメニューを無効にする
+    // WebView 標準のコンテキストメニューは出さない。
+    // Windows（メニューバーの代わり）と macOS では、アプリのメニューを出す（グリッド表示では出さない）
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      if (!(isWindows || isMac) || grid) return;
+
+      invoke("show_context_menu").catch((err) =>
+        console.log(`Error in show_context_menu(): ${err}`),
+      );
+    };
+
+    window.addEventListener("contextmenu", handleContextMenu);
+    return () => {
+      window.removeEventListener("contextmenu", handleContextMenu);
+    };
+  }, [grid]);
+
+  useEffect(() => {
+    // WebView 標準のドラッグ＆ドロップを無効にする
     const preventDefault = (e: globalThis.Event) => {
       e.preventDefault();
       e.stopPropagation();
     };
-    const events = [
-      "drop",
-      "dragover",
-      "dragenter",
-      "dragleave",
-      "contextmenu",
-    ];
+    const events = ["drop", "dragover", "dragenter", "dragleave"];
 
     for (const type of events) {
       window.addEventListener(type, preventDefault);
