@@ -16,6 +16,8 @@ export default defineConfig({
         "src/test/**",
         "src/**/*.test.{ts,tsx}",
         "src/index.tsx",
+        // テストでは差し替えている（jsdom は画面の読み込み直しに対応していない）
+        "src/reload.ts",
         "src/vite-env.d.ts",
       ],
     },

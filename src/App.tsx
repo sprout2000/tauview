@@ -5,6 +5,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useState } from "react";
 import { Grid } from "./Grid";
+import { reload } from "./reload";
 import { ToolBar } from "./ToolBar";
 import { View } from "./View";
 
@@ -49,7 +50,7 @@ export const App = () => {
 
     const list = await readDir();
     if (!list || list.length === 0) {
-      window.location.reload();
+      reload();
       return;
     }
     if (list.length === 1) return;
@@ -67,7 +68,7 @@ export const App = () => {
 
     const list = await readDir();
     if (!list || list.length === 0) {
-      window.location.reload();
+      reload();
       return;
     }
     if (list.length === 1) return;
@@ -87,20 +88,20 @@ export const App = () => {
 
     const list = await readDir();
     if (!list || list.length === 0) {
-      window.location.reload();
+      reload();
       return;
     }
 
     const index = list.indexOf(url);
     await invoke("move_to_trash", { url }).catch((err) => {
       console.log(`Error in move_to_trash(): ${err}`);
-      window.location.reload();
+      reload();
       return;
     });
 
     const newList = await readDir();
     if (!newList || newList.length === 0) {
-      window.location.reload();
+      reload();
       return;
     }
 
@@ -118,7 +119,7 @@ export const App = () => {
 
     const list = await readDir();
     if (!list || list.length === 0 || !list.includes(url)) {
-      window.location.reload();
+      reload();
       return;
     }
 
@@ -138,7 +139,7 @@ export const App = () => {
 
     const list = await readDir();
     if (!list || list.length === 0 || !list.includes(item)) {
-      window.location.reload();
+      reload();
       return;
     }
 
@@ -149,7 +150,7 @@ export const App = () => {
   const handleClickBlank = async () => {
     const list = await readDir();
     if (!list || list.length === 0 || !list.includes(url)) {
-      window.location.reload();
+      reload();
       return;
     }
 
