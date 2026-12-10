@@ -227,6 +227,10 @@ export const App = () => {
       if (e.altKey || e.metaKey) return;
       const key = e.key.toLowerCase();
 
+      // キーを押し続けたときのリピートは、画像の移動（J・K）だけ受け付ける。
+      // グリッドの切り替えやゴミ箱への移動などが連続で実行されないようにする
+      if (e.repeat && key !== "j" && key !== "k") return;
+
       if (e.ctrlKey) {
         if (e.shiftKey) return;
         if (key === "o") {
