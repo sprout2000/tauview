@@ -14,6 +14,8 @@ import "./App.scss";
 // また WebView2 にフォーカスがあるとメニューのショートカットが届かないので、
 // キー入力はフロントエンドで受け取る（メニューにはショートカットを表示するだけにしている）
 const isWindows = navigator.userAgent.includes("Windows");
+// 右クリックのメニューは Windows と macOS で出す（Linux は Wayland でポップアップが表示できないため出さない）
+const isMac = navigator.userAgent.includes("Mac OS X");
 
 type Payload = {
   message: string | null;
@@ -274,10 +276,10 @@ export const App = () => {
 
   useEffect(() => {
     // WebView 標準のコンテキストメニューは出さない。
-    // Windows ではメニューバーの代わりにアプリのメニューを出す（グリッド表示では出さない）
+    // Windows（メニューバーの代わり）と macOS では、アプリのメニューを出す（グリッド表示では出さない）
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault();
-      if (!isWindows || grid) return;
+      if (!(isWindows || isMac) || grid) return;
 
       invoke("show_context_menu").catch((err) =>
         console.log(`Error in show_context_menu(): ${err}`),

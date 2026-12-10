@@ -223,7 +223,7 @@ pub fn default<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()
 }
 
-/// Windows で右クリックしたときに出すメニュー。メニューバーと同じ階層にする
+/// 右クリックしたときに出すメニュー（Windows・macOS）。メニューバーと同じ階層にする
 fn context<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let t = translator();
     let [file_menu, view_menu, window_menu, help_menu] = submenus(app, &t)?;
@@ -236,7 +236,7 @@ fn context<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .build()
 }
 
-/// 右クリックで、メニューをカーソルの位置に表示する（フロントエンドは Windows でだけ呼ぶ）
+/// 右クリックで、メニューをカーソルの位置に表示する（フロントエンドは Windows・macOS でだけ呼ぶ）
 #[tauri::command]
 pub fn show_context_menu(window: Window) -> Result<(), String> {
     let menu = context(window.app_handle()).map_err(|e| e.to_string())?;
