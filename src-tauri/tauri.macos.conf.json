@@ -76,6 +76,12 @@
         "role": "Viewer"
       },
       {
+        "ext": ["avif"],
+        "name": "AVIF Image",
+        "mimeType": "image/avif",
+        "role": "Viewer"
+      },
+      {
         "ext": [
           "3fr",
           "arw",

@@ -16,6 +16,7 @@ pub enum Format {
     Tiff,
     Icns,
     Jxl,
+    Avif,
     /// カメラの RAW（中身が TIFF と同じ構造の形式が多いので、拡張子で判定する）
     Raw,
 }
@@ -29,15 +30,15 @@ pub const RAW_EXTENSIONS: &[&str] = &[
 /// ファイルダイアログで選べる拡張子
 #[cfg(target_os = "macos")]
 pub const EXTENSIONS: &[&str] = &[
-    "bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp", "heic", "heif", "icns", "jxl", "tif",
-    "tiff", "3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "iiq", "k25", "kdc", "mef",
-    "mos", "mrw", "nef", "nrw", "orf", "pef", "raf", "raw", "rw2", "rwl", "sr2", "srf", "srw",
-    "x3f",
+    "avif", "bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp", "heic", "heif", "icns",
+    "jxl", "tif", "tiff", "3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "iiq", "k25",
+    "kdc", "mef", "mos", "mrw", "nef", "nrw", "orf", "pef", "raf", "raw", "rw2", "rwl", "sr2",
+    "srf", "srw", "x3f",
 ];
 
 #[cfg(not(target_os = "macos"))]
 pub const EXTENSIONS: &[&str] = &[
-    "bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp", "icns", "jxl", "tif", "tiff",
+    "avif", "bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp", "icns", "jxl", "tif", "tiff",
 ];
 
 /// グリッド表示のサムネイルの最大サイズ（px）。表示は 128px なので Retina 向けに 2 倍にする
@@ -60,16 +61,24 @@ impl Format {
             Format::Tiff => "image/tiff",
             Format::Icns => "image/x-icns",
             Format::Jxl => "image/jxl",
+            Format::Avif => "image/avif",
             Format::Raw => "application/octet-stream",
         }
     }
 
     /// WebView がそのまま表示できる形式か（false なら変換して渡す）。
     /// macOS の WebKit は TIFF・JPEG XL も表示できるが、Windows（WebView2）と
-    /// Linux（WebKitGTK）では表示できない、または環境によって表示できないので変換する
+    /// Linux（WebKitGTK）では表示できない、または環境によって表示できないので変換する。
+    /// AVIF は Linux だけ変換する
     pub fn is_native(self) -> bool {
         if cfg!(target_os = "macos") {
             !matches!(self, Format::Icns | Format::Raw)
+        } else if cfg!(target_os = "linux") {
+            // Ubuntu の WebKitGTK は AVIF を無効にしてビルドされている
+            !matches!(
+                self,
+                Format::Tiff | Format::Icns | Format::Jxl | Format::Avif
+            )
         } else {
             !matches!(self, Format::Tiff | Format::Icns | Format::Jxl)
         }
@@ -95,6 +104,35 @@ fn read_head(path: &Path, buf: &mut [u8]) -> Option<usize> {
         }
     }
     Some(n)
+}
+
+/// ftyp ボックスの主ブランドと互換ブランドを返す
+fn ftyp_brands(head: &[u8]) -> Option<(&[u8], Vec<&[u8]>)> {
+    if head.len() < 16 || &head[4..8] != b"ftyp" {
+        return None;
+    }
+    let size = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
+    let end = size.clamp(16, head.len());
+    let compatible = head[16..end].chunks_exact(4).collect();
+    Some((&head[8..12], compatible))
+}
+
+fn is_avif(head: &[u8]) -> bool {
+    const BRANDS: [&[u8; 4]; 2] = [b"avif", b"avis"];
+    let Some((major, compatible)) = ftyp_brands(head) else {
+        return false;
+    };
+    // 主ブランドが mif1 などでも、互換ブランドに avif があれば AVIF とみなす
+    BRANDS.iter().any(|b| major == *b)
+        || (!is_heif_major(major) && compatible.iter().any(|c| BRANDS.iter().any(|b| c == b)))
+}
+
+/// HEVC（HEIC）を示す主ブランドか
+fn is_heif_major(major: &[u8]) -> bool {
+    const HEVC: [&[u8; 4]; 8] = [
+        b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"hevm", b"hevs",
+    ];
+    HEVC.iter().any(|b| major == *b)
 }
 
 fn is_heif(head: &[u8]) -> bool {
@@ -142,7 +180,9 @@ fn sniff(head: &[u8]) -> Option<Format> {
         }
     }
 
-    if is_heif(head) {
+    if is_avif(head) {
+        Some(Format::Avif)
+    } else if is_heif(head) {
         Some(Format::Heif)
     } else if is_tiff(head) {
         Some(Format::Tiff)
@@ -212,6 +252,8 @@ pub fn convert(
         Format::Tiff => decode::convert_tiff(path, thumbnail),
         Format::Jxl => decode::convert_jxl(path, thumbnail),
         Format::Icns => decode::convert_icns(path, thumbnail),
+        #[cfg(target_os = "linux")]
+        Format::Avif => decode::convert_avif(path, thumbnail),
         _ => Err(format!("{format:?} does not need conversion")),
     }
 }
@@ -223,7 +265,12 @@ mod tests {
     #[test]
     fn detects_new_formats() {
         assert_eq!(sniff(b"\0\0\0\x18ftypheic\0\0\0\0"), Some(Format::Heif));
-        assert_eq!(sniff(b"\0\0\0\x18ftypavif\0\0\0\0"), None);
+        assert_eq!(sniff(b"\0\0\0\x18ftypavif\0\0\0\0"), Some(Format::Avif));
+        assert_eq!(
+            sniff(b"\0\0\0\x1cftypmif1\0\0\0\0mif1avifmiaf"),
+            Some(Format::Avif)
+        );
+        assert_eq!(sniff(b"\0\0\0\x18ftypmif1\0\0\0\0heic"), Some(Format::Heif));
         assert_eq!(sniff(b"II*\0\x08\0\0\0"), Some(Format::Tiff));
         assert_eq!(sniff(b"MM\0*\0\0\0\x08"), Some(Format::Tiff));
         assert_eq!(sniff(b"icns\0\0\x10\0"), Some(Format::Icns));
