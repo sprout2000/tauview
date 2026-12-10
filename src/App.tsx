@@ -373,34 +373,37 @@ export const App = () => {
 
   useEffect(() => {
     // フォルダの変化を反映する
-    const unlisten = listen("folder-changed", async (e: Event<FolderChanged>) => {
-      if (!url) return;
-      const { dir, entries, changed } = e.payload;
-      if (dir !== (await dirname(url))) return;
+    const unlisten = listen(
+      "folder-changed",
+      async (e: Event<FolderChanged>) => {
+        if (!url) return;
+        const { dir, entries, changed } = e.payload;
+        if (dir !== (await dirname(url))) return;
 
-      const previous = listRef.current;
-      listRef.current = entries;
+        const previous = listRef.current;
+        listRef.current = entries;
 
-      if (changed.length > 0) {
-        setVersions((current) => {
-          const next = { ...current };
-          for (const name of changed) next[name] = (next[name] ?? 0) + 1;
-          return next;
-        });
-      }
+        if (changed.length > 0) {
+          setVersions((current) => {
+            const next = { ...current };
+            for (const name of changed) next[name] = (next[name] ?? 0) + 1;
+            return next;
+          });
+        }
 
-      if (grid) setImgList(entries);
-      if (entries.includes(url)) return;
+        if (grid) setImgList(entries);
+        if (entries.includes(url)) return;
 
-      // 表示中の画像が消えたら、同じ位置（なければ最後）の画像に移る
-      if (entries.length === 0) {
-        setGrid(false);
-        setUrl("");
-        return;
-      }
-      const index = Math.max(previous.indexOf(url), 0);
-      setUrl(entries[Math.min(index, entries.length - 1)]);
-    });
+        // 表示中の画像が消えたら、同じ位置（なければ最後）の画像に移る
+        if (entries.length === 0) {
+          setGrid(false);
+          setUrl("");
+          return;
+        }
+        const index = Math.max(previous.indexOf(url), 0);
+        setUrl(entries[Math.min(index, entries.length - 1)]);
+      },
+    );
 
     return () => {
       unlisten.then((f) => f());

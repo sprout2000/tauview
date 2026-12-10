@@ -1,13 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
-import {
-  emit,
-  expectCurrent,
-  openFile,
-  resetTauri,
-  tauri,
-} from "./tauri";
+import { emit, expectCurrent, openFile, resetTauri, tauri } from "./tauri";
 
 vi.mock(
   "@tauri-apps/api/core",
@@ -538,7 +532,10 @@ describe("App", () => {
       render(<App />);
       await openFile("/photos/a.png");
 
-      changeFolder(["/photos/a.png", "/photos/b.png", "/photos/c.png"], ["a.png"]);
+      changeFolder(
+        ["/photos/a.png", "/photos/b.png", "/photos/c.png"],
+        ["a.png"],
+      );
 
       await waitFor(() =>
         expect(screen.getByTestId("view")).toHaveAttribute("data-version", "1"),
@@ -553,7 +550,9 @@ describe("App", () => {
 
       changeFolder(["/photos/a.png"], ["a.png"]);
 
-      await waitFor(() => expect(tauri.setTitle).toHaveBeenCalledWith("Tauview"));
+      await waitFor(() =>
+        expect(tauri.setTitle).toHaveBeenCalledWith("Tauview"),
+      );
       expect(screen.getByTestId("view")).toBeEmptyDOMElement();
     });
 
@@ -581,7 +580,11 @@ describe("App", () => {
       render(<App />);
       await openFile("/photos/a.png");
 
-      emit("folder-changed", { dir: "/other", entries: [], changed: ["a.png"] });
+      emit("folder-changed", {
+        dir: "/other",
+        entries: [],
+        changed: ["a.png"],
+      });
 
       await expectCurrent("/photos/a.png");
       expect(screen.getByTestId("view")).toHaveAttribute("data-version", "0");

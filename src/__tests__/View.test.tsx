@@ -59,7 +59,10 @@ vi.mock("leaflet", () => ({
       leaflet.maps.push(map);
       return map;
     },
-    imageOverlay: (src: string, bounds: InstanceType<typeof leaflet.LatLngBounds>) => {
+    imageOverlay: (
+      src: string,
+      bounds: InstanceType<typeof leaflet.LatLngBounds>,
+    ) => {
       const overlay = { src, bounds, addTo: vi.fn() };
       leaflet.overlays.push(overlay);
       return overlay;
