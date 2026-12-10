@@ -106,6 +106,30 @@ describe("App on Windows", () => {
     await waitFor(() => expect(tauri.setFullscreen).toHaveBeenCalledWith(true));
   });
 
+  it("ignores key repeat except for moving between images", async () => {
+    render(<App />);
+    await openFile("/photos/a.png");
+
+    press("h", { repeat: true });
+    press("Delete", { repeat: true });
+    press("o", { ctrlKey: true, repeat: true });
+    press("F11", { repeat: true });
+    await expectCurrent("/photos/a.png");
+    expect(screen.queryByAltText("b.png")).not.toBeInTheDocument();
+    expect(tauri.invoke).not.toHaveBeenCalledWith(
+      "move_to_trash",
+      expect.anything(),
+    );
+    expect(tauri.invoke).not.toHaveBeenCalledWith("open_dialog");
+    expect(tauri.setFullscreen).not.toHaveBeenCalled();
+
+    press("j", { repeat: true });
+    await expectCurrent("/photos/b.png");
+
+    press("k", { repeat: true });
+    await expectCurrent("/photos/a.png");
+  });
+
   it("ignores the shortcuts with other modifier keys", async () => {
     render(<App />);
     await openFile("/photos/a.png");
