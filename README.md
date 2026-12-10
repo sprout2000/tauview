@@ -72,20 +72,19 @@ sudo apt install libdav1d-dev
 
 ## :test_tube: Testing
 
-Run the frontend tests (Vitest) and the Rust tests (`cargo test`):
+Run the frontend tests (Vitest) with coverage, and the Rust tests (`cargo test`):
 
 ```sh
+# Frontend: prints the coverage and writes coverage/frontend/index.html
 npm test
+
 npm run test:rust
 ```
 
-To see the coverage as HTML reports:
+To see the Rust coverage as an HTML report (needs cargo-llvm-cov):
 
 ```sh
-# Frontend: coverage/frontend/index.html
-npm run coverage
-
-# Rust: coverage/rust/html/index.html (needs cargo-llvm-cov)
+# Rust: coverage/rust/html/index.html
 rustup component add llvm-tools-preview
 cargo install cargo-llvm-cov
 npm run coverage:rust
