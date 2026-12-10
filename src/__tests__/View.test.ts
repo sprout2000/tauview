@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getZoom } from "./View";
+import { getZoom } from "../View";
 
 describe("getZoom", () => {
   it("keeps images that fit the window at 100%", () => {

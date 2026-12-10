@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Grid } from "./Grid";
+import { Grid } from "../Grid";
 
 vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string, protocol = "asset") =>
