@@ -89,6 +89,27 @@
         "description": "SVG Image",
         "mimeType": "image/svg+xml",
         "role": "Viewer"
+      },
+      {
+        "ext": ["tif", "tiff"],
+        "name": "TIFF Image",
+        "description": "TIFF Image",
+        "mimeType": "image/tiff",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["icns"],
+        "name": "ICNS Image",
+        "description": "ICNS Image",
+        "mimeType": "image/x-icns",
+        "role": "Viewer"
+      },
+      {
+        "ext": ["jxl"],
+        "name": "JPEG XL Image",
+        "description": "JPEG XL Image",
+        "mimeType": "image/jxl",
+        "role": "Viewer"
       }
     ]
   }

@@ -36,10 +36,11 @@ pub const EXTENSIONS: &[&str] = &[
 ];
 
 #[cfg(not(target_os = "macos"))]
-pub const EXTENSIONS: &[&str] = &["bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp"];
+pub const EXTENSIONS: &[&str] = &[
+    "bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp", "icns", "jxl", "tif", "tiff",
+];
 
 /// グリッド表示のサムネイルの最大サイズ（px）。表示は 128px なので Retina 向けに 2 倍にする
-#[cfg(target_os = "macos")]
 pub const THUMB_PIXEL_SIZE: u32 = 256;
 
 /// 判定のために読み込む先頭のバイト数（SVG の判定に余裕を持たせる）
@@ -63,17 +64,21 @@ impl Format {
         }
     }
 
-    /// WebView がそのまま表示できる形式か（false なら変換して渡す）
+    /// WebView がそのまま表示できる形式か（false なら変換して渡す）。
+    /// macOS の WebKit は TIFF・JPEG XL も表示できるが、Windows（WebView2）と
+    /// Linux（WebKitGTK）では表示できない、または環境によって表示できないので変換する
     pub fn is_native(self) -> bool {
-        !matches!(self, Format::Icns | Format::Raw)
+        if cfg!(target_os = "macos") {
+            !matches!(self, Format::Icns | Format::Raw)
+        } else {
+            !matches!(self, Format::Tiff | Format::Icns | Format::Jxl)
+        }
     }
 
-    /// この OS で扱う形式か（HEIF・TIFF・ICNS・JPEG XL・RAW は macOS のみ）
+    /// この OS で扱う形式か（HEIF・RAW は macOS のみ）
     fn is_supported(self) -> bool {
         match self {
-            Format::Heif | Format::Tiff | Format::Icns | Format::Jxl | Format::Raw => {
-                cfg!(target_os = "macos")
-            }
+            Format::Heif | Format::Raw => cfg!(target_os = "macos"),
             _ => true,
         }
     }
@@ -193,13 +198,22 @@ pub fn convert(
     }
 }
 
+/// WebView が表示できない画像を変換し、(データ, MIME タイプ) を返す。
+/// thumbnail が true なら、グリッド表示用に縮小する（Rust だけで書かれたクレートで変換する）
 #[cfg(not(target_os = "macos"))]
 pub fn convert(
-    _path: &Path,
-    _format: Format,
-    _thumbnail: bool,
+    path: &Path,
+    format: Format,
+    thumbnail: bool,
 ) -> Result<(Vec<u8>, &'static str), String> {
-    Err("conversion is not supported on this platform".to_string())
+    use crate::decode;
+
+    match format {
+        Format::Tiff => decode::convert_tiff(path, thumbnail),
+        Format::Jxl => decode::convert_jxl(path, thumbnail),
+        Format::Icns => decode::convert_icns(path, thumbnail),
+        _ => Err(format!("{format:?} does not need conversion")),
+    }
 }
 
 #[cfg(test)]
