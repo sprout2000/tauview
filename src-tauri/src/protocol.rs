@@ -195,6 +195,70 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    /// フロントエンドの `encodeURIComponent` と同じように、URL で特別な意味を持つ文字だけを変換する
+    fn encode_uri_component(s: &str) -> String {
+        s.bytes()
+            .map(|b| match b {
+                b'A'..=b'Z'
+                | b'a'..=b'z'
+                | b'0'..=b'9'
+                | b'-'
+                | b'_'
+                | b'.'
+                | b'!'
+                | b'~'
+                | b'*'
+                | b'\''
+                | b'('
+                | b')' => (b as char).to_string(),
+                _ => format!("%{b:02X}"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn decodes_paths_with_url_special_characters() {
+        for name in ["a#1.png", "b?.png", "100%.png", "%20.png", "c+d.png", "a b.png"] {
+            let path = format!("/tmp/{name}");
+            assert_eq!(
+                decode_path(&encode_uri_component(&path)),
+                Some(PathBuf::from(&path)),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn serves_files_with_url_special_characters() {
+        let dir = temp_dir("special");
+        let bytes = b"\x89PNG\r\n\x1a\n0000IHDR".to_vec();
+
+        // Windows では `?` をファイル名に使えない
+        let mut names = vec!["a#1.png", "100%.png", "%20.png", "c+d.png", "#?%+.png"];
+        if cfg!(windows) {
+            names.retain(|name| !name.contains('?'));
+        } else {
+            names.push("b?.png");
+        }
+
+        for name in names {
+            let path = dir.join(name);
+            std::fs::write(&path, &bytes).unwrap();
+
+            let encoded = encode_uri_component(&path.to_string_lossy());
+            for uri in [
+                format!("tauview://localhost/{encoded}"),
+                format!("tauview://localhost/{encoded}?size=thumb&v=1"),
+            ] {
+                let request = Request::builder().uri(&uri).body(Vec::new()).unwrap();
+                let response = handle(&request);
+                assert_eq!(response.status(), StatusCode::OK, "{uri}");
+                assert_eq!(response.body(), &bytes, "{uri}");
+            }
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn rejects_files_that_are_not_images() {
         let dir = temp_dir("not-image");
