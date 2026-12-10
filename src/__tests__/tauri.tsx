@@ -67,7 +67,11 @@ export const reloadModule = {
 
 // Leaflet で描く View は、表示中のパスを出すだけの部品に置き換える
 export const viewModule = {
-  View: ({ url }: { url: string }) => <div data-testid="view">{url}</div>,
+  View: ({ url, version = 0 }: { url: string; version?: number }) => (
+    <div data-testid="view" data-version={version}>
+      {url}
+    </div>
+  ),
 };
 
 /** 既定の動作に戻す（a.png・b.png・c.png の 3 枚があるフォルダ） */

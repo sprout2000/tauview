@@ -23,10 +23,22 @@ type Payload = {
   message: string | null;
 };
 
+type FolderChanged = {
+  dir: string;
+  entries: string[];
+  changed: string[];
+};
+
+const basename = (path: string) => path.replace(/.+(\/|\\)/, "");
+
 export const App = () => {
   const [url, setUrl] = useState("");
   const [grid, setGrid] = useState(false);
   const [imgList, setImgList] = useState<string[]>([]);
+  // 書き換えられたファイルの版（ファイル名ごと）。変わったら描き直す
+  const [versions, setVersions] = useState<Record<string, number>>({});
+  // 最後に読んだフォルダ内の画像。表示中の画像が消えたときに、次の画像を選ぶために使う
+  const listRef = useRef<string[]>([]);
 
   // macOS・Linux ではメニューがショートカットを処理するので、キーを押し続けると
   // メニューの操作が何度も届く。グリッドの切り替えとゴミ箱への移動は続けて実行しない
@@ -36,6 +48,7 @@ export const App = () => {
   const readDir = useCallback(async () => {
     const dir = await dirname(url);
     const list: string[] = await invoke("get_entries", { dir });
+    listRef.current = list;
 
     return list;
   }, [url]);
@@ -350,12 +363,57 @@ export const App = () => {
   }, [grid]);
 
   useEffect(() => {
+    // 表示中の画像があるフォルダを Rust 側で監視する
+    if (!url) return;
+
+    dirname(url)
+      .then((dir) => invoke("watch_folder", { dir }))
+      .catch((err) => console.log(`Error in watch_folder(): ${err}`));
+  }, [url]);
+
+  useEffect(() => {
+    // フォルダの変化を反映する
+    const unlisten = listen("folder-changed", async (e: Event<FolderChanged>) => {
+      if (!url) return;
+      const { dir, entries, changed } = e.payload;
+      if (dir !== (await dirname(url))) return;
+
+      const previous = listRef.current;
+      listRef.current = entries;
+
+      if (changed.length > 0) {
+        setVersions((current) => {
+          const next = { ...current };
+          for (const name of changed) next[name] = (next[name] ?? 0) + 1;
+          return next;
+        });
+      }
+
+      if (grid) setImgList(entries);
+      if (entries.includes(url)) return;
+
+      // 表示中の画像が消えたら、同じ位置（なければ最後）の画像に移る
+      if (entries.length === 0) {
+        setGrid(false);
+        setUrl("");
+        return;
+      }
+      const index = Math.max(previous.indexOf(url), 0);
+      setUrl(entries[Math.min(index, entries.length - 1)]);
+    });
+
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, [url, grid]);
+
+  useEffect(() => {
     const currentWindow = getCurrentWindow();
 
     if (!url) {
       currentWindow.setTitle("Tauview");
     } else {
-      currentWindow.setTitle(url.replace(/.+(\/|\\)/, ""));
+      currentWindow.setTitle(basename(url));
     }
   }, [url]);
 
@@ -370,6 +428,7 @@ export const App = () => {
           imgList={imgList}
           onClickBlank={handleClickBlank}
           onClickThumb={handleClickThumb}
+          versions={versions}
         />
       ) : (
         <>
@@ -380,7 +439,7 @@ export const App = () => {
             onRemove={handleRemove}
             onToggleGrid={handleToggleGrid}
           />
-          <View url={url} />
+          <View url={url} version={versions[basename(url)] ?? 0} />
         </>
       )}
     </div>

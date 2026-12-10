@@ -458,6 +458,111 @@ describe("App", () => {
     });
   });
 
+  describe("folder watching", () => {
+    const changeFolder = (entries: string[], changed: string[] = []) =>
+      emit("folder-changed", { dir: "/photos", entries, changed });
+
+    it("watches the folder of the current image", async () => {
+      render(<App />);
+      await openFile("/photos/a.png");
+
+      await waitFor(() =>
+        expect(tauri.invoke).toHaveBeenCalledWith("watch_folder", {
+          dir: "/photos",
+        }),
+      );
+    });
+
+    it("updates the grid view when files are added", async () => {
+      render(<App />);
+      await openFile("/photos/a.png");
+      emit("menu-grid");
+      await screen.findByAltText("c.png");
+
+      changeFolder(
+        ["/photos/a.png", "/photos/b.png", "/photos/c.png", "/photos/d.png"],
+        ["d.png"],
+      );
+
+      expect(await screen.findByAltText("d.png")).toBeInTheDocument();
+    });
+
+    it("moves to the image at the same position when the current one is deleted", async () => {
+      render(<App />);
+      await openFile("/photos/a.png");
+      fireEvent.click(screen.getByRole("button", { name: "Next Image" }));
+      await expectCurrent("/photos/b.png");
+
+      changeFolder(["/photos/a.png", "/photos/c.png"], ["b.png"]);
+
+      await expectCurrent("/photos/c.png");
+    });
+
+    it("moves to the new last image when the last one is deleted", async () => {
+      render(<App />);
+      await openFile("/photos/b.png");
+      fireEvent.click(screen.getByRole("button", { name: "Next Image" }));
+      await expectCurrent("/photos/c.png");
+
+      changeFolder(["/photos/a.png", "/photos/b.png"], ["c.png"]);
+
+      await expectCurrent("/photos/b.png");
+    });
+
+    it("closes the image when the folder becomes empty", async () => {
+      render(<App />);
+      await openFile("/photos/a.png");
+      emit("menu-grid");
+      await screen.findByAltText("a.png");
+
+      changeFolder([], ["a.png", "b.png", "c.png"]);
+
+      await waitFor(() =>
+        expect(screen.getByTestId("view")).toBeEmptyDOMElement(),
+      );
+      expect(tauri.setTitle).toHaveBeenLastCalledWith("Tauview");
+    });
+
+    it("reloads the current image when it is rewritten", async () => {
+      render(<App />);
+      await openFile("/photos/a.png");
+
+      changeFolder(["/photos/a.png", "/photos/b.png", "/photos/c.png"], ["a.png"]);
+
+      await waitFor(() =>
+        expect(screen.getByTestId("view")).toHaveAttribute("data-version", "1"),
+      );
+    });
+
+    it("ignores changes in other folders", async () => {
+      render(<App />);
+      await openFile("/photos/a.png");
+
+      emit("folder-changed", { dir: "/other", entries: [], changed: ["a.png"] });
+
+      await expectCurrent("/photos/a.png");
+      expect(screen.getByTestId("view")).toHaveAttribute("data-version", "0");
+    });
+
+    it("logs when the folder cannot be watched", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      const fallback = tauri.invoke.getMockImplementation();
+      tauri.invoke.mockImplementation(async (cmd: string, args?: unknown) => {
+        if (cmd === "watch_folder") throw new Error("no watcher");
+        return fallback?.(cmd, args);
+      });
+      render(<App />);
+      await openFile("/photos/a.png");
+
+      await waitFor(() =>
+        expect(log).toHaveBeenCalledWith(
+          expect.stringContaining("watch_folder"),
+        ),
+      );
+      log.mockRestore();
+    });
+  });
+
   describe("on Linux (no platform-specific behavior)", () => {
     it("shows no context menu and ignores the Windows shortcuts", async () => {
       render(<App />);

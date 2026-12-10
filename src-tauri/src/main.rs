@@ -18,6 +18,7 @@ mod format;
 mod imageio;
 mod menu;
 mod protocol;
+mod watcher;
 
 use cmd::{OpenedState, Payload};
 
@@ -131,6 +132,7 @@ fn main() {
                 .build(),
         )
         .manage(OpenedState::default())
+        .manage(watcher::WatcherState::default())
         .register_asynchronous_uri_scheme_protocol("tauview", |_ctx, request, responder| {
             std::thread::spawn(move || responder.respond(protocol::handle(&request)));
         })
@@ -164,6 +166,7 @@ fn main() {
             cmd::get_entries,
             cmd::move_to_trash,
             menu::show_context_menu,
+            watcher::watch_folder,
         ])
         .build(tauri::generate_context!())
         .expect("Error while building tauri application")
