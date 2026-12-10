@@ -103,3 +103,68 @@ pub async fn get_entries(dir: String) -> Vec<PathBuf> {
     paths.sort();
     paths
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PNG: &[u8] = b"\x89PNG\r\n\x1a\n0000IHDR";
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("tauview-cmd-{}-{}", std::process::id(), name));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn detects_hidden_files() {
+        assert!(is_dot(Path::new("/photos/._a.png")));
+        assert!(!is_dot(Path::new("/photos/a.png")));
+        assert_eq!(
+            is_dot(Path::new("/photos/.a.png")),
+            cfg!(target_os = "macos")
+        );
+    }
+
+    #[test]
+    fn checks_whether_a_file_is_an_image() {
+        let dir = temp_dir("mime");
+        fs::write(dir.join("a.png"), PNG).unwrap();
+        fs::write(dir.join("a.txt"), b"hello").unwrap();
+
+        let check = |name: &str| {
+            tauri::async_runtime::block_on(mime_check(
+                dir.join(name).to_string_lossy().into_owned(),
+            ))
+        };
+        assert!(check("a.png"));
+        assert!(!check("a.txt"));
+        assert!(!check("missing.png"));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn lists_only_images_in_order() {
+        let dir = temp_dir("entries");
+        fs::write(dir.join("c.png"), PNG).unwrap();
+        fs::write(dir.join("a.png"), PNG).unwrap();
+        fs::write(dir.join("b.txt"), b"hello").unwrap();
+        fs::write(dir.join("._d.png"), PNG).unwrap();
+        fs::create_dir(dir.join("e.png")).unwrap();
+
+        let entries =
+            tauri::async_runtime::block_on(get_entries(dir.to_string_lossy().into_owned()));
+
+        assert_eq!(entries, vec![dir.join("a.png"), dir.join("c.png")]);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn returns_nothing_for_a_missing_folder() {
+        let entries =
+            tauri::async_runtime::block_on(get_entries("/path/that/does/not/exist".to_string()));
+
+        assert!(entries.is_empty());
+    }
+}

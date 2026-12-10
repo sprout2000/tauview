@@ -110,3 +110,91 @@ pub fn convert_icns(path: &Path, thumbnail: bool) -> Result<(Vec<u8>, &'static s
     }
     Err(last_error)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use icns::{IconType, PixelFormat};
+    use image::{RgbImage, RgbaImage};
+    use std::path::PathBuf;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("tauview-decode-{}-{}", std::process::id(), name));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn size_of(data: &[u8]) -> (u32, u32) {
+        let image = image::load_from_memory(data).unwrap();
+        (image.width(), image.height())
+    }
+
+    #[test]
+    fn converts_tiff_without_alpha_to_jpeg() {
+        let dir = temp_dir("tiff-rgb");
+        let path = dir.join("photo.tif");
+        DynamicImage::ImageRgb8(RgbImage::new(400, 800))
+            .save_with_format(&path, ImageFormat::Tiff)
+            .unwrap();
+
+        let (data, mime) = convert_tiff(&path, false).unwrap();
+        assert_eq!(mime, "image/jpeg");
+        assert_eq!(size_of(&data), (400, 800));
+
+        let (data, _) = convert_tiff(&path, true).unwrap();
+        assert_eq!(size_of(&data), (128, 256));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn converts_tiff_with_alpha_to_png() {
+        let dir = temp_dir("tiff-rgba");
+        let path = dir.join("icon.tiff");
+        DynamicImage::ImageRgba8(RgbaImage::new(64, 64))
+            .save_with_format(&path, ImageFormat::Tiff)
+            .unwrap();
+
+        let (data, mime) = convert_tiff(&path, false).unwrap();
+        assert_eq!(mime, "image/png");
+        assert_eq!(size_of(&data), (64, 64));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn picks_the_right_icns_size() {
+        let dir = temp_dir("icns");
+        let path = dir.join("app.icns");
+        let mut family = IconFamily::new();
+        for (size, icon_type) in [
+            (32, IconType::RGBA32_32x32),
+            (256, IconType::RGBA32_256x256),
+            (512, IconType::RGBA32_512x512),
+        ] {
+            let image = icns::Image::new(PixelFormat::RGBA, size, size);
+            family.add_icon_with_type(&image, icon_type).unwrap();
+        }
+        family.write(File::create(&path).unwrap()).unwrap();
+
+        let (data, mime) = convert_icns(&path, false).unwrap();
+        assert_eq!(mime, "image/png");
+        assert_eq!(size_of(&data), (512, 512));
+
+        let (data, _) = convert_icns(&path, true).unwrap();
+        assert_eq!(size_of(&data), (256, 256));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn reports_broken_files() {
+        let dir = temp_dir("broken");
+        let path = dir.join("broken.jxl");
+        std::fs::write(&path, b"not an image").unwrap();
+
+        assert!(convert_jxl(&path, false).is_err());
+        assert!(convert_tiff(&path, false).is_err());
+        assert!(convert_icns(&path, false).is_err());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

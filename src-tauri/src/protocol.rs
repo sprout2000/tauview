@@ -159,6 +159,117 @@ mod tests {
         assert_eq!(decode_path("%2"), None);
     }
 
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("tauview-protocol-{}-{}", std::process::id(), name));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn request(path: &Path, query: Option<&str>) -> Request<Vec<u8>> {
+        let encoded: String = path
+            .to_string_lossy()
+            .bytes()
+            .map(|b| format!("%{b:02X}"))
+            .collect();
+        let uri = match query {
+            Some(q) => format!("tauview://localhost/{encoded}?{q}"),
+            None => format!("tauview://localhost/{encoded}"),
+        };
+        Request::builder().uri(uri).body(Vec::new()).unwrap()
+    }
+
+    #[test]
+    fn serves_native_images_as_they_are() {
+        let dir = temp_dir("native");
+        let path = dir.join("画像.png");
+        let bytes = b"\x89PNG\r\n\x1a\n0000IHDR".to_vec();
+        std::fs::write(&path, &bytes).unwrap();
+
+        let response = handle(&request(&path, None));
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[CONTENT_TYPE], "image/png");
+        assert_eq!(response.body(), &bytes);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn rejects_files_that_are_not_images() {
+        let dir = temp_dir("not-image");
+        let path = dir.join("notes.txt");
+        std::fs::write(&path, b"hello").unwrap();
+
+        assert_eq!(
+            handle(&request(&path, None)).status(),
+            StatusCode::UNSUPPORTED_MEDIA_TYPE
+        );
+        assert_eq!(
+            handle(&request(&dir.join("missing.png"), None)).status(),
+            StatusCode::UNSUPPORTED_MEDIA_TYPE
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn rejects_malformed_paths() {
+        let request = Request::builder()
+            .uri("tauview://localhost/%E3%81")
+            .body(Vec::new())
+            .unwrap();
+
+        assert_eq!(handle(&request).status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    #[test]
+    fn converts_and_caches_tiff() {
+        use image::{DynamicImage, ImageFormat, RgbImage};
+
+        let dir = temp_dir("tiff");
+        let path = dir.join("photo.tiff");
+        DynamicImage::ImageRgb8(RgbImage::new(600, 300))
+            .save_with_format(&path, ImageFormat::Tiff)
+            .unwrap();
+
+        let full = handle(&request(&path, None));
+        assert_eq!(full.status(), StatusCode::OK);
+        assert_eq!(full.headers()[CONTENT_TYPE], "image/jpeg");
+        let decoded = image::load_from_memory(full.body()).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (600, 300));
+
+        let thumb = handle(&request(&path, Some("size=thumb")));
+        let decoded = image::load_from_memory(thumb.body()).unwrap();
+        assert_eq!((decoded.width(), decoded.height()), (256, 128));
+
+        // 2 回目はキャッシュから同じ内容が返る
+        let again = handle(&request(&path, Some("size=thumb")));
+        assert_eq!(again.body(), thumb.body());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn evicts_the_oldest_cache_entry() {
+        let key = |name: &str| CacheKey {
+            path: PathBuf::from(name),
+            modified: None,
+            len: 0,
+        };
+        let value = || Arc::new((Vec::new(), "image/png"));
+        let mut cache = Cache::new(2);
+
+        cache.insert(key("a"), value());
+        cache.insert(key("b"), value());
+        cache.insert(key("a"), value());
+        assert_eq!(cache.order.len(), 2);
+
+        cache.insert(key("c"), value());
+        assert!(cache.get(&key("a")).is_none());
+        assert!(cache.get(&key("b")).is_some());
+        assert!(cache.get(&key("c")).is_some());
+    }
+
     #[test]
     fn parses_thumbnail_query() {
         assert!(wants_thumbnail(Some("size=thumb")));
