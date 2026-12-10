@@ -41,6 +41,37 @@ pub const EXTENSIONS: &[&str] = &[
     "avif", "bmp", "gif", "ico", "jpeg", "jpg", "png", "svg", "webp", "icns", "jxl", "tif", "tiff",
 ];
 
+/// ファイルダイアログの絞り込みに渡す拡張子
+///
+/// Linux の GTK のダイアログは `*.jpg` のようなパターンで大文字と小文字を区別するので、
+/// `[jJ][pP][gG]` の形にして `.JPG` や `.Jpg` も一覧に出す。
+/// macOS と Windows のダイアログは大文字と小文字を区別しないので、そのまま渡す
+pub fn dialog_extensions() -> Vec<String> {
+    EXTENSIONS
+        .iter()
+        .map(|ext| {
+            if cfg!(target_os = "linux") {
+                case_insensitive(ext)
+            } else {
+                ext.to_string()
+            }
+        })
+        .collect()
+}
+
+/// 英字を `[jJ]` のような大文字と小文字の両方に当たるパターンにする
+fn case_insensitive(ext: &str) -> String {
+    ext.chars()
+        .map(|c| {
+            if c.is_ascii_alphabetic() {
+                format!("[{}{}]", c.to_ascii_lowercase(), c.to_ascii_uppercase())
+            } else {
+                c.to_string()
+            }
+        })
+        .collect()
+}
+
 /// グリッド表示のサムネイルの最大サイズ（px）。表示は 128px なので Retina 向けに 2 倍にする
 pub const THUMB_PIXEL_SIZE: u32 = 256;
 
@@ -261,6 +292,24 @@ pub fn convert(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn makes_case_insensitive_patterns() {
+        assert_eq!(case_insensitive("jpg"), "[jJ][pP][gG]");
+        assert_eq!(case_insensitive("rw2"), "[rR][wW]2");
+        assert_eq!(case_insensitive("3fr"), "3[fF][rR]");
+    }
+
+    #[test]
+    fn dialog_extensions_match_extensions() {
+        let exts = dialog_extensions();
+        assert_eq!(exts.len(), EXTENSIONS.len());
+        if cfg!(target_os = "linux") {
+            assert!(exts.contains(&"[jJ][pP][gG]".to_string()));
+        } else {
+            assert!(exts.contains(&"jpg".to_string()));
+        }
+    }
 
     #[test]
     fn detects_new_formats() {
