@@ -16,9 +16,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "lint": "biome check --write .",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "coverage:rust": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --html --output-dir coverage/rust"
   },
