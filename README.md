@@ -70,6 +70,27 @@ On Linux, AVIF images are decoded with the system dav1d library. Install its dev
 sudo apt install libdav1d-dev
 ```
 
+## :test_tube: Testing
+
+Run the frontend tests (Vitest) and the Rust tests (`cargo test`):
+
+```sh
+npm test
+npm run test:rust
+```
+
+To see the coverage as HTML reports:
+
+```sh
+# Frontend: coverage/frontend/index.html
+npm run coverage
+
+# Rust: coverage/rust/html/index.html (needs cargo-llvm-cov)
+rustup component add llvm-tools-preview
+cargo install cargo-llvm-cov
+npm run coverage:rust
+```
+
 ## :copyright: Copyright
 
 Copyright (c) 2022-2026 sprout2000
