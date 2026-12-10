@@ -2,7 +2,7 @@ use json_gettext::{get_text, static_json_gettext_build};
 use std::env::consts;
 use sys_locale::get_locale;
 use tauri::menu::{Menu, MenuBuilder, MenuItem, MenuItemBuilder, Submenu, SubmenuBuilder};
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager, Runtime, Window};
 
 fn get_close_accelerator() -> String {
     if consts::OS == "macos" {
@@ -194,7 +194,8 @@ fn submenus<R: Runtime>(
     Ok([file_menu, view_menu, window_menu, help_menu])
 }
 
-/// メニューバー（すべての OS で表示する。macOS ではアプリメニューも付ける）
+/// メニューバー（macOS・Linux。macOS ではアプリメニューも付ける）
+#[cfg(not(target_os = "windows"))]
 pub fn default<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
     let t = translator();
     let [file_menu, view_menu, window_menu, help_menu] = submenus(app, &t)?;
@@ -220,4 +221,24 @@ pub fn default<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         .item(&window_menu)
         .item(&help_menu)
         .build()
+}
+
+/// Windows で右クリックしたときに出すメニュー。メニューバーと同じ階層にする
+fn context<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
+    let t = translator();
+    let [file_menu, view_menu, window_menu, help_menu] = submenus(app, &t)?;
+
+    MenuBuilder::new(app)
+        .item(&file_menu)
+        .item(&view_menu)
+        .item(&window_menu)
+        .item(&help_menu)
+        .build()
+}
+
+/// 右クリックで、メニューをカーソルの位置に表示する（フロントエンドは Windows でだけ呼ぶ）
+#[tauri::command]
+pub fn show_context_menu(window: Window) -> Result<(), String> {
+    let menu = context(window.app_handle()).map_err(|e| e.to_string())?;
+    window.popup_menu(&menu).map_err(|e| e.to_string())
 }
