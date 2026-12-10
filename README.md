@@ -1,4 +1,4 @@
-# <img width="48" alt="leaves" src="https://user-images.githubusercontent.com/52094761/156916014-b9472d73-3270-455a-be95-25e527efeaff.svg" /> Tauview
+# <img width="48" alt="leaves" src="src-tauri/icons/128x128@2x.png" /> Tauview
 
 Minimalist image viewer based on [Leaflet.js](https://leafletjs.com/) and [Tauri](https://tauri.app/).
 
