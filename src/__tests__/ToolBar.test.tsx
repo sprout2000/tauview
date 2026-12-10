@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ToolBar } from "./ToolBar";
+import { ToolBar } from "../ToolBar";
 
 const renderToolBar = () => {
   const props = {

@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
-    setupFiles: ["./src/test/setup.ts"],
+    setupFiles: ["./src/__tests__/setup.ts"],
     css: false,
     coverage: {
       provider: "v8",
@@ -13,8 +13,7 @@ export default defineConfig({
       reportsDirectory: "./coverage/frontend",
       include: ["src/**/*.{ts,tsx}"],
       exclude: [
-        "src/test/**",
-        "src/**/*.test.{ts,tsx}",
+        "src/__tests__/**",
         "src/index.tsx",
         // テストでは差し替えている（jsdom は画面の読み込み直しに対応していない）
         "src/reload.ts",

@@ -1,10 +1,10 @@
 import i18next from "i18next";
 import { describe, expect, it } from "vitest";
-import de from "../src-tauri/locales/de.json";
-import ja from "../src-tauri/locales/ja.json";
-import zh_TW from "../src-tauri/locales/zh_TW.json";
+import de from "../../src-tauri/locales/de.json";
+import ja from "../../src-tauri/locales/ja.json";
+import zh_TW from "../../src-tauri/locales/zh_TW.json";
 
-// setLocales("en") は src/test/setup.ts で呼んでいる。
+// setLocales("en") は src/__tests__/setup.ts で呼んでいる。
 // 再初期化はせず、登録された各言語の訳を getFixedT で確かめる
 describe("setLocales", () => {
   it("registers the translations for each locale", () => {

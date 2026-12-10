@@ -1,36 +1,36 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { App } from "./App";
+import { App } from "../App";
 import {
   emit,
   expectCurrent,
   openFile,
   resetTauri,
   tauri,
-} from "./test/tauri";
+} from "./tauri";
 
 vi.mock(
   "@tauri-apps/api/core",
-  async () => (await import("./test/tauri")).coreModule,
+  async () => (await import("./tauri")).coreModule,
 );
 vi.mock(
   "@tauri-apps/api/event",
-  async () => (await import("./test/tauri")).eventModule,
+  async () => (await import("./tauri")).eventModule,
 );
 vi.mock(
   "@tauri-apps/api/path",
-  async () => (await import("./test/tauri")).pathModule,
+  async () => (await import("./tauri")).pathModule,
 );
 vi.mock(
   "@tauri-apps/api/window",
-  async () => (await import("./test/tauri")).windowModule,
+  async () => (await import("./tauri")).windowModule,
 );
 vi.mock(
   "@tauri-apps/api/webview",
-  async () => (await import("./test/tauri")).webviewModule,
+  async () => (await import("./tauri")).webviewModule,
 );
-vi.mock("./reload", async () => (await import("./test/tauri")).reloadModule);
-vi.mock("./View", async () => (await import("./test/tauri")).viewModule);
+vi.mock("../reload", async () => (await import("./tauri")).reloadModule);
+vi.mock("../View", async () => (await import("./tauri")).viewModule);
 
 beforeEach(() => {
   resetTauri();
