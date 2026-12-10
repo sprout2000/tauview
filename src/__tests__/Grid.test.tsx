@@ -18,7 +18,7 @@ const renderGrid = (
     imgList,
     versions,
     onClickBlank: vi.fn(async () => {}),
-    onClickThumb: vi.fn(async () => {}),
+    onClickThumb: vi.fn(async (_e: unknown, _item: string) => {}),
   };
   const { container } = render(<Grid {...props} />);
   return { props, container };

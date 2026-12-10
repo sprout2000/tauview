@@ -207,6 +207,17 @@ describe("App", () => {
       await expectCurrent("/photos/b.png");
     });
 
+    it("leaves the grid view when moving back with the menu", async () => {
+      render(<App />);
+      await openFile("/photos/b.png");
+      emit("menu-grid");
+      await screen.findByAltText("a.png");
+
+      emit("menu-prev");
+
+      await expectCurrent("/photos/a.png");
+    });
+
     it("jumps to the first image when the current one is gone", async () => {
       render(<App />);
       await openFile("/photos/x.png");
@@ -531,6 +542,38 @@ describe("App", () => {
 
       await waitFor(() =>
         expect(screen.getByTestId("view")).toHaveAttribute("data-version", "1"),
+      );
+    });
+
+    it("ignores changes before an image is open", async () => {
+      render(<App />);
+      await waitFor(() =>
+        expect(tauri.listeners.has("folder-changed")).toBe(true),
+      );
+
+      changeFolder(["/photos/a.png"], ["a.png"]);
+
+      await waitFor(() => expect(tauri.setTitle).toHaveBeenCalledWith("Tauview"));
+      expect(screen.getByTestId("view")).toBeEmptyDOMElement();
+    });
+
+    it("refreshes the list without reloading images after a rescan", async () => {
+      render(<App />);
+      await openFile("/photos/a.png");
+      emit("menu-grid");
+      await screen.findByAltText("c.png");
+
+      changeFolder([
+        "/photos/a.png",
+        "/photos/b.png",
+        "/photos/c.png",
+        "/photos/d.png",
+      ]);
+
+      const thumbnail = await screen.findByAltText("d.png");
+      expect(thumbnail.getAttribute("src")).toMatch(/\?size=thumb$/);
+      expect(screen.getByAltText("a.png").getAttribute("src")).toMatch(
+        /\?size=thumb$/,
       );
     });
 
