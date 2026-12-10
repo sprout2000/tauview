@@ -27,7 +27,17 @@ _Image by <a href="https://pixabay.com/ja/users/frankwinkler-64960/?utm_source=l
 ## :inbox_tray: Download
 
 You can download the latest version of _Tauview_ from the releases page here:<br />
-[https://github.com/sprout2000/leafview-tauri/releases](https://github.com/sprout2000/leafview-tauri/releases)
+[https://github.com/sprout2000/tauview/releases](https://github.com/sprout2000/tauview/releases)
+
+### Linux
+
+The `.deb` and `.rpm` packages need glibc 2.39 or later, WebKitGTK 4.1 and dav1d 1.4 or later (`libdav1d.so.7`).
+
+| Package     | Distributions                                                                             |
+| :---------- | :---------------------------------------------------------------------------------------- |
+| `.deb`      | Ubuntu 24.04 or later, Debian 13 or later, and derivatives such as Linux Mint 22 or later |
+| `.rpm`      | Fedora 42 or later                                                                        |
+| `.AppImage` | Distributions with glibc 2.39 or later                                                    |
 
 ## :green_book: Usage
 
