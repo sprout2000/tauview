@@ -62,13 +62,69 @@ The `.deb` and `.rpm` packages need glibc 2.39 or later, WebKitGTK 4.1 and dav1d
 |    Wheel     | Zoom in/out |
 | Double click | Reset zoom  |
 
-## :hammer_and_wrench: Build
+## :hammer_and_wrench: Building from Source
 
-On Linux, AVIF images are decoded with the system dav1d library. Install its development files before building:
+### Requirements
+
+- [Node.js](https://nodejs.org/) 22.22 or later (the LTS version is recommended)
+- [Rust](https://www.rust-lang.org/tools/install) 1.90 or later, installed with rustup
+- The system dependencies for Tauri on your OS (see [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/)):
+
+#### macOS
+
+Install the Xcode Command Line Tools:
 
 ```sh
-sudo apt install libdav1d-dev
+xcode-select --install
 ```
+
+#### Windows
+
+- [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**
+- WebView2 (preinstalled on Windows 10 version 1803 and later, and on Windows 11)
+- The MSVC Rust toolchain: `rustup default stable-msvc`
+
+#### Linux
+
+AVIF images are decoded with the system dav1d library, so install `libdav1d-dev` (`libdav1d-devel` on Fedora) as well.
+
+Debian / Ubuntu:
+
+```sh
+sudo apt update
+sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+  libssl-dev libayatana-appindicator3-dev librsvg2-dev libdav1d-dev
+```
+
+Fedora:
+
+```sh
+sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file \
+  libappindicator-gtk3-devel librsvg2-devel libxdo-devel libdav1d-devel
+sudo dnf group install "c-development"
+```
+
+### Build
+
+```sh
+git clone https://github.com/sprout2000/tauview.git
+cd tauview
+npm install
+
+# Run in development mode
+npm run tauri dev
+
+# Build the app and its installers
+npm run tauri build
+```
+
+`npm run tauri build` writes the bundles to `src-tauri/target/release/bundle/`:
+
+| OS      | Folder                         |
+| :------ | :----------------------------- |
+| macOS   | `macos/` (`.app`), `dmg/`      |
+| Windows | `msi/`, `nsis/` (`-setup.exe`) |
+| Linux   | `deb/`, `rpm/`, `appimage/`    |
 
 ## :test_tube: Testing
 
