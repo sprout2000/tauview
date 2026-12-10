@@ -112,10 +112,17 @@ export const emit = (name: string, payload: unknown = null) => {
   listener({ payload });
 };
 
+/**
+ * 表示中の画像が path になるまで待つ。
+ * 画面だけでなくタイトルも待つのは、useEffect（キーやメニューの処理の登録）が
+ * 終わってから次の操作をするため（タイトルを変える useEffect はそれらより後に動く）
+ */
 export const expectCurrent = async (path: string) => {
-  await waitFor(() =>
-    expect(screen.getByTestId("view")).toHaveTextContent(path),
-  );
+  const name = path.replace(/.+(\/|\\)/, "");
+  await waitFor(() => {
+    expect(screen.getByTestId("view")).toHaveTextContent(path);
+    expect(tauri.setTitle).toHaveBeenLastCalledWith(name);
+  });
 };
 
 export const openFile = async (path: string) => {
