@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { emit, expectCurrent, openFile, resetTauri, tauri } from "./tauri";
@@ -83,10 +89,25 @@ describe("App", () => {
     it("opens the file chosen in the open dialog", async () => {
       render(<App />);
 
-      fireEvent.click(screen.getByRole("button", { name: "Open..." }));
+      fireEvent.click(
+        within(screen.getByTestId("empty")).getByRole("button", {
+          name: "Open...",
+        }),
+      );
 
       await expectCurrent("/photos/b.png");
       expect(tauri.invoke).toHaveBeenCalledWith("open_dialog");
+    });
+
+    it("shows the drop hint only while no image is open", async () => {
+      render(<App />);
+
+      expect(
+        screen.getByText("Drag and drop an image here"),
+      ).toBeInTheDocument();
+
+      await openFile("/photos/a.png");
+      expect(screen.queryByTestId("empty")).not.toBeInTheDocument();
     });
 
     it("keeps the current image when the open dialog is canceled", async () => {

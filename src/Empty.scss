@@ -1,0 +1,50 @@
+.container {
+  .empty {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    // 案内の上でも、画像のドラッグ＆ドロップや下のツールバーの操作を妨げない
+    pointer-events: none;
+    color: rgb(199, 199, 204);
+    font-family: system-ui, sans-serif;
+
+    .logo {
+      width: 96px;
+      height: 96px;
+    }
+
+    p {
+      font-size: 15px;
+    }
+
+    button {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: 22px;
+      background-color: rgba(255, 255, 255, 0.12);
+      color: inherit;
+      fill: currentColor;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+
+      &:hover {
+        background-color: rgba(255, 255, 255, 0.2);
+      }
+
+      &:focus-visible {
+        outline: 2px solid rgb(10, 132, 255);
+        outline-offset: 2px;
+      }
+    }
+  }
+}

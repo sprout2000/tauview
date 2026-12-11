@@ -4,6 +4,7 @@ import { dirname } from "@tauri-apps/api/path";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Empty } from "./Empty";
 import { Grid } from "./Grid";
 import { reload } from "./reload";
 import { createRepeatGuard, REPEAT_GUARD_INTERVAL } from "./repeatGuard";
@@ -443,6 +444,7 @@ export const App = () => {
             onToggleGrid={handleToggleGrid}
           />
           <View url={url} version={versions[basename(url)] ?? 0} />
+          {!url && <Empty onOpen={handleOpen} />}
         </>
       )}
     </div>
