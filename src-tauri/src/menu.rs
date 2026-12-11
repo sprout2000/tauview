@@ -1,8 +1,12 @@
 use json_gettext::{get_text, static_json_gettext_build};
 use std::env::consts;
 use sys_locale::get_locale;
-use tauri::menu::{Menu, MenuBuilder, MenuItem, MenuItemBuilder, Submenu, SubmenuBuilder};
+use tauri::menu::{
+    CheckMenuItemBuilder, Menu, MenuBuilder, MenuItem, MenuItemBuilder, Submenu, SubmenuBuilder,
+};
 use tauri::{AppHandle, Manager, Runtime, Window};
+
+use crate::theme::{self, Mode};
 
 fn get_close_accelerator() -> String {
     if consts::OS == "macos" {
@@ -137,6 +141,27 @@ fn translator() -> impl Fn(&str) -> String {
     }
 }
 
+/// テーマのサブメニュー。今のテーマにチェックを付ける
+fn theme_menu<R: Runtime>(
+    app: &AppHandle<R>,
+    t: &impl Fn(&str) -> String,
+) -> tauri::Result<Submenu<R>> {
+    let current = theme::current(app);
+    let mut menu = SubmenuBuilder::new(app, t("Theme"));
+    for mode in Mode::ALL {
+        let label = match mode {
+            Mode::System => t("System"),
+            Mode::Light => t("Light"),
+            Mode::Dark => t("Dark"),
+        };
+        let check = CheckMenuItemBuilder::with_id(mode.menu_id(), label)
+            .checked(mode == current)
+            .build(app)?;
+        menu = menu.item(&check);
+    }
+    menu.build()
+}
+
 /// メニューバーのサブメニュー（ファイル・表示・ウィンドウ・ヘルプ）
 fn submenus<R: Runtime>(
     app: &AppHandle<R>,
@@ -159,7 +184,9 @@ fn submenus<R: Runtime>(
         .item(&item(app, "next", t("Next Image"), Some("J"))?)
         .item(&item(app, "prev", t("Prev Image"), Some("K"))?)
         .separator()
-        .item(&item(app, "grid", t("Toggle Grid View"), Some("H"))?);
+        .item(&item(app, "grid", t("Toggle Grid View"), Some("H"))?)
+        .separator()
+        .item(&theme_menu(app, t)?);
 
     // 開発用の項目は tauri dev（デバッグビルド）のときだけ表示する
     #[cfg(debug_assertions)]

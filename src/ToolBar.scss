@@ -10,13 +10,13 @@
   justify-content: center;
   align-items: center;
 
-  fill: rgb(199, 199, 204);
+  fill: var(--icon);
   &:hover {
     cursor: pointer;
   }
   &:active,
   &:focus-visible {
-    fill: rgb(255, 255, 255);
+    fill: var(--icon-active);
   }
 }
 
@@ -44,7 +44,8 @@
       align-items: center;
       padding: 0 6px;
       border-radius: 30px;
-      background-color: rgba(0, 0, 0, 0.7);
+      background-color: var(--bar);
+      box-shadow: var(--bar-shadow);
       user-select: none;
       .icon {
         @include Icon();
@@ -57,7 +58,8 @@
       align-items: center;
       padding: 0 24px;
       border-radius: 30px;
-      background-color: rgba(0, 0, 0, 0.7);
+      background-color: var(--bar);
+      box-shadow: var(--bar-shadow);
       user-select: none;
       -webkit-user-select: none;
 

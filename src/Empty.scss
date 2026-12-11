@@ -10,7 +10,7 @@
     gap: 20px;
     // 案内の上でも、画像のドラッグ＆ドロップや下のツールバーの操作を妨げない
     pointer-events: none;
-    color: rgb(199, 199, 204);
+    color: var(--text);
     font-family: system-ui, sans-serif;
 
     .logo {
@@ -30,7 +30,7 @@
       padding: 10px 22px;
       border: none;
       border-radius: 22px;
-      background-color: rgba(255, 255, 255, 0.12);
+      background-color: var(--button);
       color: inherit;
       fill: currentColor;
       font: inherit;
@@ -38,7 +38,7 @@
       cursor: pointer;
 
       &:hover {
-        background-color: rgba(255, 255, 255, 0.2);
+        background-color: var(--button-hover);
       }
 
       &:focus-visible {

@@ -1,3 +1,52 @@
+// 画面の色。メニューの「テーマ」で選んだもの（html の data-theme）を使い、
+// 「システムに合わせる」ではシステムの設定（prefers-color-scheme）に従う。
+// 背景色は Rust 側（theme.rs）のウィンドウの背景色と揃える
+@mixin light {
+  color-scheme: light;
+  --bg: #f2f2f2;
+  --text: rgb(60, 60, 67);
+  --icon: rgb(60, 60, 67);
+  --icon-active: rgb(0, 0, 0);
+  --bar: rgba(255, 255, 255, 0.85);
+  --bar-shadow: 0 1px 8px rgba(0, 0, 0, 0.2);
+  --button: rgba(0, 0, 0, 0.06);
+  --button-hover: rgba(0, 0, 0, 0.12);
+  --thumb-border: #d1d1d6;
+  --thumb-hover: #8e8e93;
+  --scroll-track: #e5e5ea;
+  --scroll-thumb: #aeaeb2;
+}
+
+@mixin dark {
+  color-scheme: dark;
+  --bg: #1e1e1e;
+  --text: rgb(199, 199, 204);
+  --icon: rgb(199, 199, 204);
+  --icon-active: rgb(255, 255, 255);
+  --bar: rgba(0, 0, 0, 0.7);
+  --bar-shadow: none;
+  --button: rgba(255, 255, 255, 0.12);
+  --button-hover: rgba(255, 255, 255, 0.2);
+  --thumb-border: #333;
+  --thumb-hover: #666;
+  --scroll-track: #333;
+  --scroll-thumb: #666;
+}
+
+:root {
+  @include light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  @include dark;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -5,7 +54,7 @@
 
 body {
   height: 100vh;
-  background: #1e1e1e;
+  background: var(--bg);
 
   .container {
     height: 100vh;

@@ -13,6 +13,7 @@ _Image by <a href="https://pixabay.com/ja/users/frankwinkler-64960/?utm_source=l
 - Grid view
 - File associations for supported image formats
 - Right-click menu on Windows and macOS (Windows has no menu bar)
+- Light and dark themes: follows the system by default, and can be chosen from **View → Theme**
 
 ### Supported Formats
 

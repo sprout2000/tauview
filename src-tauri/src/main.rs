@@ -18,17 +18,25 @@ mod format;
 mod imageio;
 mod menu;
 mod protocol;
+mod theme;
 mod watcher;
 
 use cmd::{OpenedState, Payload};
 
 fn handle_menu_event(app: &AppHandle, id: &str) {
+    if let Some(mode) = theme::Mode::from_menu_id(id) {
+        theme::set(app, mode);
+        return;
+    }
+
     match id {
         "open" => {
             let handle = app.clone();
+            let extensions = format::dialog_extensions();
+            let extensions: Vec<&str> = extensions.iter().map(String::as_str).collect();
             app.dialog()
                 .file()
-                .add_filter("Image File", format::EXTENSIONS)
+                .add_filter("Image File", &extensions)
                 .pick_file(move |f| {
                     let message = f.and_then(|p| p.into_path().ok());
                     handle
@@ -133,11 +141,15 @@ fn main() {
         )
         .manage(OpenedState::default())
         .manage(watcher::WatcherState::default())
+        .manage(theme::ThemeState::default())
         .register_asynchronous_uri_scheme_protocol("tauview", |_ctx, request, responder| {
             std::thread::spawn(move || responder.respond(protocol::handle(&request)));
         })
         .on_menu_event(|app, event| handle_menu_event(app, event.id().as_ref()))
         .setup(|app| {
+            // 保存しておいたテーマを、ウィンドウを表示する前に適用する
+            theme::init(app.handle());
+
             // フロントエンドの読み込みに失敗しても、ウィンドウが出ないままにならないようにする
             let handle = app.handle().clone();
             std::thread::spawn(move || {
@@ -166,11 +178,21 @@ fn main() {
             cmd::get_entries,
             cmd::move_to_trash,
             menu::show_context_menu,
+            theme::get_theme,
             watcher::watch_folder,
         ])
         .build(tauri::generate_context!())
         .expect("Error while building tauri application")
         .run(|_app, _event| {
+            // システムに合わせるときは、システムのテーマが変わったら背景色も合わせる
+            if let tauri::RunEvent::WindowEvent {
+                event: tauri::WindowEvent::ThemeChanged(_),
+                ..
+            } = &_event
+            {
+                theme::apply_background(_app);
+            }
+
             // macOS では関連付けたファイルが Apple Event で渡される（起動時・起動中とも）
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {

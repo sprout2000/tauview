@@ -218,7 +218,9 @@ mod tests {
 
     #[test]
     fn decodes_paths_with_url_special_characters() {
-        for name in ["a#1.png", "b?.png", "100%.png", "%20.png", "c+d.png", "a b.png"] {
+        for name in [
+            "a#1.png", "b?.png", "100%.png", "%20.png", "c+d.png", "a b.png",
+        ] {
             let path = format!("/tmp/{name}");
             assert_eq!(
                 decode_path(&encode_uri_component(&path)),
