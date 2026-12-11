@@ -1,6 +1,6 @@
 {
   "name": "tauview",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Minimalist image viewer for macOS and Linux based on Leaflet.js.",
   "license": "MIT",
   "author": {
