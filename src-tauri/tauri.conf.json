@@ -18,7 +18,6 @@
       {
         "label": "main",
         "title": "Tauview",
-        "theme": "Dark",
         "resizable": true,
         "fullscreen": false,
         "width": 800,
