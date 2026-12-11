@@ -1,0 +1,85 @@
+# AppImage は古いディストリビューションでも動くように、標準サポート中でいちばん古い
+# Ubuntu LTS（22.04）でビルドする。22.04 の dav1d は古いので、ソースからビルドして同梱する
+name: AppImage
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and upload to its release (e.g. v0.1.5). Leave empty to build main as an artifact only."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  DAV1D_VERSION: "1.5.1"
+  REF: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  appimage:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential curl wget file libxdo-dev libssl-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            meson ninja-build nasm
+
+      - name: Build dav1d ${{ env.DAV1D_VERSION }}
+        run: |
+          git clone --depth 1 --branch "$DAV1D_VERSION" https://code.videolan.org/videolan/dav1d.git /tmp/dav1d
+          cd /tmp/dav1d
+          meson setup build --prefix=/usr/local --libdir=lib --buildtype=release \
+            -Denable_tools=false -Denable_tests=false
+          ninja -C build
+          sudo ninja -C build install
+          sudo ldconfig
+          pkg-config --modversion dav1d
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Build AppImage
+        env:
+          PKG_CONFIG_PATH: /usr/local/lib/pkgconfig
+          # GitHub のランナーには FUSE がないので、linuxdeploy を展開して動かす
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: npm run tauri build -- --bundles appimage
+
+      - name: Show the newest glibc version the AppImage needs
+        run: |
+          app=$(ls src-tauri/target/release/bundle/appimage/*.AppImage)
+          cd /tmp && "$OLDPWD/$app" --appimage-extract > /dev/null
+          find /tmp/squashfs-root -type f \( -name '*.so*' -o -path '*/usr/bin/*' \) -exec objdump -T {} + 2>/dev/null \
+            | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+
+      - name: Upload to the release
+        if: env.REF != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$REF" src-tauri/target/release/bundle/appimage/*.AppImage --clobber

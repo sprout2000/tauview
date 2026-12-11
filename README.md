@@ -32,12 +32,13 @@ You can download the latest version of _Tauview_ from the releases page here:<br
 ### Linux
 
 The `.deb` and `.rpm` packages need glibc 2.39 or later, WebKitGTK 4.1 and dav1d 1.4 or later (`libdav1d.so.7`).
+The `.AppImage` is built on Ubuntu 22.04 by GitHub Actions and bundles its own libraries, so it only needs glibc 2.35 or later.
 
 | Package     | Distributions                                                                             |
 | :---------- | :---------------------------------------------------------------------------------------- |
 | `.deb`      | Ubuntu 24.04 or later, Debian 13 or later, and derivatives such as Linux Mint 22 or later |
 | `.rpm`      | Fedora 42 or later                                                                        |
-| `.AppImage` | Distributions with glibc 2.39 or later                                                    |
+| `.AppImage` | Ubuntu 22.04 or later, and other distributions with glibc 2.35 or later                   |
 
 ## :green_book: Usage
 
