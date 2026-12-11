@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use tauri::menu::MenuItemKind;
 use tauri::window::Color;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State, Theme};
 
@@ -133,11 +134,36 @@ pub fn set<R: Runtime>(app: &AppHandle<R>, mode: Mode) {
     let _ = app.emit("theme-changed", mode.as_str());
 }
 
-/// メニューバーのチェックを今のテーマに合わせる（Windows の右クリックメニューは毎回作り直す）
-fn refresh_menu<R: Runtime>(_app: &AppHandle<R>) {
-    #[cfg(not(target_os = "windows"))]
-    if let Ok(menu) = crate::menu::default(_app) {
-        let _ = _app.set_menu(menu);
+/// メニューバーのチェックを今のテーマに合わせる（Windows の右クリックメニューは毎回作り直す）。
+///
+/// メニューを作り直すと、Linux（GTK）で古いメニューのショートカットを外すときに
+/// 警告が出るので、テーマの項目のチェックだけを書き換える
+fn refresh_menu<R: Runtime>(app: &AppHandle<R>) {
+    let Some(menu) = app.menu() else {
+        return;
+    };
+    let current = current(app);
+    if let Ok(items) = menu.items() {
+        check_items(items, current);
+    }
+}
+
+/// サブメニューをたどって、テーマの項目のチェックを付け直す
+fn check_items<R: Runtime>(items: Vec<MenuItemKind<R>>, current: Mode) {
+    for item in items {
+        match item {
+            MenuItemKind::Submenu(submenu) => {
+                if let Ok(children) = submenu.items() {
+                    check_items(children, current);
+                }
+            }
+            MenuItemKind::Check(check) => {
+                if let Some(mode) = Mode::from_menu_id(check.id().as_ref()) {
+                    let _ = check.set_checked(mode == current);
+                }
+            }
+            _ => {}
+        }
     }
 }
 
